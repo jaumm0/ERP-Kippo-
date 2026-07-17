@@ -1,0 +1,23 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+dist-ssr/
+build/
+
+# Ambiente e segredos
+.env
+.env.local
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Prisma gerado local (mantemos o client via prisma generate)
+server/src/generated/

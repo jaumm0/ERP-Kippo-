@@ -1,0 +1,191 @@
+// Prisma schema do Kippo ERP (PostgreSQL)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  gerente
+  vendedor
+  financeiro
+  estoque
+}
+
+enum UserStatus {
+  ativo
+  inativo
+}
+
+model User {
+  id         String     @id @default(cuid())
+  name       String
+  email      String     @unique
+  password   String
+  role       UserRole   @default(vendedor)
+  status     UserStatus @default(ativo)
+  phone      String?
+  avatar     String?
+  lastAccess DateTime?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  sales      Sale[]
+  budgets    Budget[]
+  @@map("users")
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  doc       String?
+  type      String   @default("pf")
+  phone     String?
+  whatsapp  String?
+  email     String?
+  address   String?
+  city      String?
+  state     String?
+  cep       String?
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales   Sale[]
+  budgets Budget[]
+  @@map("clients")
+  @@index([name])
+}
+
+model Category {
+  id   String @id @default(cuid())
+  name String @unique
+  @@map("categories")
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  code      String?
+  sku       String?  @unique
+  category  String?
+  supplier  String?
+  cost      Float    @default(0)
+  price     Float    @default(0)
+  stock     Int      @default(0)
+  minStock  Int      @default(0)
+  barcode   String?
+  description String? @db.Text
+  photos    Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movements Movement[]
+  @@map("products")
+  @@index([name])
+}
+
+model Movement {
+  id        String   @id @default(cuid())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  qty       Int
+  reason    String
+  date      DateTime @default(now())
+  @@map("movements")
+}
+
+model Sale {
+  id        String   @id @default(cuid())
+  number    String   @unique
+  client    Client?  @relation(fields: [clientId], references: [id])
+  clientId  String?
+  clientName String?
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?
+  items     Json
+  subtotal  Float    @default(0)
+  discount  Float    @default(0)
+  freight   Float    @default(0)
+  tax       Float    @default(0)
+  total     Float    @default(0)
+  status    String   @default("pendente")
+  payment   String   @default("Pix")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("sales")
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  number     String   @unique
+  client     Client?  @relation(fields: [clientId], references: [id])
+  clientId   String?
+  clientName String?
+  items      Json
+  subtotal   Float    @default(0)
+  discount   Float    @default(0)
+  freight    Float    @default(0)
+  tax        Float    @default(0)
+  total      Float    @default(0)
+  status     String   @default("rascunho")
+  validUntil DateTime?
+  user       User?    @relation(fields: [userId], references: [id])
+  userId     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@map("budgets")
+}
+
+enum FinanceType {
+  receita
+  despesa
+}
+
+enum FinanceStatus {
+  pago
+  pendente
+}
+
+model FinanceCategory {
+  id    String       @id @default(cuid())
+  name  String
+  type  FinanceType
+  color String       @default("slate")
+  entries FinanceEntry[]
+  @@map("finance_categories")
+}
+
+model FinanceEntry {
+  id          String          @id @default(cuid())
+  type        FinanceType
+  category    FinanceCategory? @relation(fields: [categoryId], references: [id])
+  categoryId  String?
+  amount      Float
+  description String
+  dueDate     DateTime
+  paidAt      DateTime?
+  status      FinanceStatus   @default(pendente)
+  createdAt   DateTime        @default(now())
+  @@map("finance_entries")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  @@map("notifications")
+}
+
+model Setting {
+  id    String @id @default(cuid()) @map("singleton")
+  data  Json
+  @@map("settings")
+}
